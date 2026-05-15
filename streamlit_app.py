@@ -92,8 +92,9 @@ def real_time_prediction(predictor):
         item_count = st.slider("菜品数量", 1, 20, 2)
         
         hour = st.slider("下单小时", 0, 23, 12)
-        day_of_week = st.selectbox("星期", range(7), 
-                                   format_func=lambda x: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][x])
+        week_days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+        day_of_week_name = st.selectbox("星期", week_days)
+        day_of_week = week_days.index(day_of_week_name)
         is_holiday = st.checkbox("是否节假日")
     
     with col2:
@@ -111,8 +112,8 @@ def real_time_prediction(predictor):
         rider_rating = st.slider("骑手评分", 1.0, 5.0, 4.5, 0.1)
         rider_load = st.slider("骑手同时配送订单数", 1, 8, 3)
         vehicle_type = st.selectbox("交通工具", ['电动车', '摩托车', '汽车'])
-        user_floor = st.slider("用户楼层", 0, 30, 5, 
-                              format_func=lambda x: f'{x}层 (无电梯)' if x == 0 else f'{x}层 (有电梯)')
+        has_elevator = st.checkbox("有电梯", value=True)
+        user_floor = st.slider("用户楼层", 0, 30, 5)
     
     st.markdown("---")
     
