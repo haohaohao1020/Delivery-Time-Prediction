@@ -132,9 +132,7 @@ class ModelTrainer:
                 n_jobs=-1,
                 objective='reg:squarederror'
             )
-            model.fit(X_train, y_train, 
-                     eval_set=[(X_test, y_test)],
-                     verbose=False)
+            model.fit(X_train, y_train)
         
         y_pred_train = model.predict(X_train)
         y_pred_test = model.predict(X_test)
@@ -184,9 +182,7 @@ class ModelTrainer:
                 n_jobs=-1,
                 verbose=-1
             )
-            model.fit(X_train, y_train, 
-                     eval_set=[(X_test, y_test)],
-                     verbose=False)
+            model.fit(X_train, y_train)
         
         y_pred_train = model.predict(X_train)
         y_pred_test = model.predict(X_test)
