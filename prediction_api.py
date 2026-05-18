@@ -80,10 +80,32 @@ class DeliveryTimePredictor:
         
         df_encoded = df[feature_order].copy()
         
+        # 确保所有可能的类别列都存在 (即使值为0)
+        all_categories = {
+            'weather': ['晴', '多云', '小雨', '大雨', '暴雨', '雪'],
+            'congestion_level': ['畅通', '缓行', '拥堵', '严重拥堵'],
+            'vehicle_type': ['电动车', '摩托车', '汽车']
+        }
+        
         for col in ['weather', 'congestion_level', 'vehicle_type']:
             if col in df.columns:
-                dummies = pd.get_dummies(df[col], prefix=col)
-                df_encoded = pd.concat([df_encoded, dummies], axis=1)
+                # 为每个可能的类别创建列
+                for cat in all_categories[col]:
+                    col_name = f"{col}_{cat}"
+                    df_encoded[col_name] = (df[col] == cat).astype(int)
+        
+        # 确保列顺序和训练时一致 (XGBoost对列顺序敏感)
+        if hasattr(self.model, 'feature_names_in_'):
+            # sklearn模型有feature_names_in_属性
+            expected_features = list(self.model.feature_names_in_)
+            # 只保留模型期望的特征，并按正确顺序
+            df_encoded = df_encoded.reindex(columns=expected_features, fill_value=0)
+        elif hasattr(self.model, 'get_booster'):
+            # XGBoost模型
+            booster = self.model.get_booster()
+            expected_features = booster.feature_names
+            if expected_features is not None:
+                df_encoded = df_encoded.reindex(columns=expected_features, fill_value=0)
         
         return df_encoded
     
@@ -96,13 +118,25 @@ class DeliveryTimePredictor:
         
         X = self.preprocess_input(input_data)
         
-        try:
-            prediction = self.model.predict(X)[0]
-        except:
+        # 检测模型类型并调用正确的预测方式
+        model_type = str(type(self.model)).lower()
+        
+        if 'keras' in model_type or 'tensorflow' in model_type:
+            # LSTM / Keras模型需要3D输入
             X_np = X.values
             if len(X_np.shape) == 2:
                 X_np = X_np.reshape(X_np.shape[0], 1, X_np.shape[1])
-            prediction = self.model.predict(X_np, verbose=0).flatten()[0]
+            try:
+                prediction = self.model.predict(X_np, verbose=0).flatten()[0]
+            except:
+                prediction = self.model.predict(X_np).flatten()[0]
+        else:
+            # Scikit-learn, XGBoost, LightGBM等传统模型
+            # 对于XGBoost，使用numpy数组避免特征名问题
+            if 'xgboost' in model_type:
+                prediction = self.model.predict(X.values)[0]
+            else:
+                prediction = self.model.predict(X)[0]
         
         confidence_interval = (prediction - 3, prediction + 3)
         

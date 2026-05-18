@@ -236,8 +236,12 @@ class ModelTrainer:
             verbose=1
         )
         
-        y_pred_train = model.predict(X_train_lstm, verbose=0).flatten()
-        y_pred_test = model.predict(X_test_lstm, verbose=0).flatten()
+        try:
+            y_pred_train = model.predict(X_train_lstm, verbose=0).flatten()
+            y_pred_test = model.predict(X_test_lstm, verbose=0).flatten()
+        except:
+            y_pred_train = model.predict(X_train_lstm).flatten()
+            y_pred_test = model.predict(X_test_lstm).flatten()
         
         train_rmse = np.sqrt(mean_squared_error(y_train, y_pred_train))
         test_rmse = np.sqrt(mean_squared_error(y_test, y_pred_test))
